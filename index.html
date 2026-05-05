@@ -10,7 +10,8 @@
 <title>三国华容道 · 48关经典版</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
-html,body{width:100%;min-height:100vh;overflow-x:hidden;touch-action:manipulation;}
+html{width:100%;height:100%;}
+body{width:100%;min-height:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 body{
   font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',serif;
   background:#1a0f05;
@@ -22,9 +23,23 @@ body{
 .page{width:100%;min-height:100vh;display:flex;flex-direction:column;align-items:center;}
 
 /* ===== 首页 / 选关页 ===== */
-#page-select{padding:20px 12px 40px;width:100%;min-height:100vh;}
+#page-select{
+  padding:20px 12px 60px;
+  width:100%;
+  min-height:100vh;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
 
 #layout-list{width:100%;max-width:620px;min-height:200px;}
+
+/* 游戏页不需要滚动 */
+#page-game{
+  padding:12px 10px 30px;
+  justify-content:flex-start;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+}
 
 .main-title{
   font-size:32px;font-weight:900;letter-spacing:10px;
@@ -101,7 +116,7 @@ body{
 }
 
 /* ===== 游戏页 ===== */
-#page-game{padding:12px 10px 30px;justify-content:flex-start;}
+/* game header below */
 
 .game-header{
   display:flex;align-items:center;justify-content:space-between;
@@ -822,8 +837,10 @@ function endDrag(){dragging=null;}
 document.addEventListener('mousemove',e=>onMove(e.clientX,e.clientY));
 document.addEventListener('mouseup',endDrag);
 document.addEventListener('touchmove',e=>{
-  e.preventDefault();
-  if(e.touches[0])onMove(e.touches[0].clientX,e.touches[0].clientY);
+  if(dragging){
+    e.preventDefault();
+    if(e.touches[0])onMove(e.touches[0].clientX,e.touches[0].clientY);
+  }
 },{passive:false});
 document.addEventListener('touchend',endDrag);
 
