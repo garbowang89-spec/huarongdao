@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="华容道">
+<meta name="format-detection" content="telephone=no">
+<title>三国华容道 · 48关经典版</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;min-height:100vh;overflow-x:hidden;touch-action:manipulation;}
+body{
+  font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',serif;
+  background:#1a0f05;
+  color:#f5e6c8;
+}
+
+/* ===== 通用 ===== */
+.hidden{display:none!important;}
+.page{width:100%;min-height:100vh;display:flex;flex-direction:column;align-items:center;}
+
+/* ===== 首页 / 选关页 ===== */
+#page-select{padding:20px 12px 40px;width:100%;min-height:100vh;}
+
+#layout-list{width:100%;max-width:620px;min-height:200px;}
+
+.main-title{
+  font-size:32px;font-weight:900;letter-spacing:10px;
+  color:#d4a017;
+  text-shadow:0 0 20px rgba(212,160,23,0.5),2px 2px 0 #8B1A1A;
+  margin-bottom:4px;margin-top:10px;
+  text-align:center;
+}
+.main-sub{
+  font-size:12px;letter-spacing:4px;color:#a08060;
+  margin-bottom:20px;text-align:center;
+}
+
+.group-title{
+  font-size:13px;letter-spacing:3px;color:#d4a017;
+  border-left:3px solid #8B1A1A;padding-left:8px;
+  margin:18px 0 10px;width:100%;max-width:620px;
+}
+
+.layout-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(110px,1fr));
+  gap:10px;
+  width:100%;max-width:620px;
+}
+
+.layout-card{
+  background:#2a1a08;
+  border:1.5px solid #5a3e20;
+  border-radius:6px;
+  padding:10px 8px;
+  cursor:pointer;
+  transition:all 0.2s;
+  text-align:center;
+  position:relative;
+  overflow:hidden;
+}
+.layout-card:hover,.layout-card:active{
+  border-color:#d4a017;
+  background:#3a2810;
+  transform:translateY(-2px);
+}
+.layout-card .card-num{
+  font-size:11px;color:#a08060;letter-spacing:1px;margin-bottom:4px;
+}
+.layout-card .card-name{
+  font-size:13px;font-weight:700;color:#f5e6c8;letter-spacing:1px;margin-bottom:6px;
+}
+.layout-card .card-mini{
+  margin:0 auto;
+}
+.layout-card .best-score{
+  font-size:10px;color:#d4a017;margin-top:4px;
+  min-height:14px;
+}
+
+/* 小缩略棋盘 */
+.mini-board{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  grid-template-rows:repeat(5,1fr);
+  width:60px;height:75px;
+  border:1px solid #5a3e20;
+  border-radius:2px;
+  background:#f5e6c8;
+  overflow:hidden;
+  position:relative;
+  margin:0 auto;
+}
+.mini-piece{
+  position:absolute;
+  border-radius:1px;
+  border:0.5px solid rgba(0,0,0,0.2);
+}
+
+/* ===== 游戏页 ===== */
+#page-game{padding:12px 10px 30px;justify-content:flex-start;}
+
+.game-header{
+  display:flex;align-items:center;justify-content:space-between;
+  width:100%;max-width:340px;
+  margin-bottom:10px;
+}
+.btn-back{
+  font-size:13px;letter-spacing:2px;padding:6px 14px;
+  border:1.5px solid #8B1A1A;border-radius:3px;
+  background:transparent;color:#d4a017;cursor:pointer;
+  font-family:inherit;
+}
+.btn-back:active{background:#8B1A1A;}
+
+.game-title{font-size:16px;font-weight:700;letter-spacing:3px;color:#d4a017;}
+
+.stats-row{
+  display:flex;gap:20px;align-items:center;
+  margin-bottom:12px;
+}
+.stat{text-align:center;}
+.stat-label{font-size:10px;color:#a08060;letter-spacing:2px;}
+.stat-value{font-size:20px;font-weight:700;color:#d4a017;}
+.stat-div{width:1px;height:32px;background:#5a3e20;}
+
+/* ===== 棋盘 ===== */
+#board-container{
+  position:relative;
+  /* width/height set by JS */
+}
+
+#board-wrap{
+  position:relative;
+  border:3px solid #8B1A1A;
+  background:#f0ddb0;
+  box-shadow:0 0 0 5px #c8a96e,0 0 0 8px #8B1A1A,0 8px 30px rgba(0,0,0,0.5);
+  border-radius:3px;
+  overflow:visible;
+}
+
+/* 棋盘格线 */
+#board-wrap::before{
+  content:'';position:absolute;inset:0;
+  background-image:
+    repeating-linear-gradient(0deg,rgba(139,26,26,0.08) 0,rgba(139,26,26,0.08) 1px,transparent 1px,transparent var(--cell-size)),
+    repeating-linear-gradient(90deg,rgba(139,26,26,0.08) 0,rgba(139,26,26,0.08) 1px,transparent 1px,transparent var(--cell-size));
+  pointer-events:none;z-index:1;
+}
+
+/* 出口区域 */
+#exit-zone{
+  position:absolute;
+  left:0;right:0;bottom:0;
+  height:6px;
+  background:rgba(0,180,0,0.3);
+  z-index:2;pointer-events:none;
+}
+
+/* 绿色出口箭头 */
+#exit-arrow{
+  position:absolute;
+  bottom:-38px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;
+  pointer-events:none;z-index:5;
+}
+#exit-arrow .arrow-label{
+  font-size:10px;letter-spacing:2px;color:#22c55e;margin-bottom:2px;
+}
+#exit-arrow svg{
+  filter:drop-shadow(0 0 4px rgba(34,197,94,0.8));
+}
+
+.piece{
+  position:absolute;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  border-radius:3px;
+  cursor:grab;
+  z-index:10;
+  border:2px solid rgba(0,0,0,0.2);
+  transition:box-shadow 0.1s;
+  -webkit-user-select:none;user-select:none;
+}
+.piece:active{cursor:grabbing;z-index:20;}
+.piece-icon{line-height:1;font-style:normal;}
+.piece-name{font-weight:700;letter-spacing:2px;line-height:1.1;}
+.piece-rank{opacity:0.7;letter-spacing:1px;line-height:1;}
+
+/* 空格提示 */
+.gap-cell{
+  position:absolute;
+  border:1px dashed rgba(139,26,26,0.15);
+  border-radius:2px;
+  z-index:0;pointer-events:none;
+}
+
+/* 按钮行 */
+.btn-row{
+  display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;justify-content:center;
+}
+.btn-game{
+  font-family:inherit;font-size:12px;letter-spacing:2px;
+  padding:7px 16px;
+  border:1.5px solid #8B1A1A;border-radius:3px;
+  background:transparent;color:#d4a017;cursor:pointer;
+}
+.btn-game:active{background:#8B1A1A;color:#f5e6c8;}
+
+/* ===== 胜利弹窗 ===== */
+#win-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.75);
+  z-index:100;
+  display:flex;align-items:center;justify-content:center;
+}
+.win-box{
+  background:#2a1a08;
+  border:3px solid #d4a017;
+  box-shadow:0 0 0 6px #8B1A1A,0 0 40px rgba(212,160,23,0.3);
+  border-radius:8px;
+  padding:36px 44px;
+  text-align:center;
+  animation:popIn 0.35s cubic-bezier(0.175,0.885,0.32,1.275);
+}
+@keyframes popIn{from{transform:scale(0.5);opacity:0;}to{transform:scale(1);opacity:1;}}
+.win-title{font-size:32px;font-weight:900;color:#d4a017;letter-spacing:6px;margin-bottom:8px;}
+.win-sub{font-size:13px;color:#a08060;letter-spacing:2px;margin-bottom:6px;}
+.win-steps{font-size:18px;color:#f5e6c8;font-weight:700;margin-bottom:20px;}
+.win-btns{display:flex;gap:12px;justify-content:center;}
+.btn-win{
+  font-family:inherit;font-size:12px;letter-spacing:2px;
+  padding:8px 18px;
+  border:1.5px solid #d4a017;border-radius:3px;
+  background:transparent;color:#d4a017;cursor:pointer;
+}
+.btn-win:active{background:#d4a017;color:#1a0f05;}
+
+/* 步数高亮动画 */
+@keyframes stepPop{0%{transform:scale(1);}50%{transform:scale(1.3);color:#ff6b35;}100%{transform:scale(1);}}
+.step-pop{animation:stepPop 0.2s ease;}
+</style>
+</head>
+<body>
+
+<!-- ===== 选关页 ===== -->
+<div id="page-select" class="page">
+  <div class="main-title">华容道</div>
+  <div class="main-sub">三国演义 · 48关经典版</div>
+  <div id="layout-list"></div>
+</div>
+
+<!-- ===== 游戏页 ===== -->
+<div id="page-game" class="page hidden">
+  <div class="game-header">
+    <button class="btn-back" onclick="goBack()">← 返回</button>
+    <div class="game-title" id="game-layout-name">横刀立马</div>
+    <div style="width:60px"></div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat">
+      <div class="stat-label">步数</div>
+      <div class="stat-value" id="moves-display">0</div>
+    </div>
+    <div class="stat-div"></div>
+    <div class="stat">
+      <div class="stat-label">用时</div>
+      <div class="stat-value" id="timer-display">0:00</div>
+    </div>
+    <div class="stat-div"></div>
+    <div class="stat">
+      <div class="stat-label">最佳</div>
+      <div class="stat-value" id="best-display">-</div>
+    </div>
+  </div>
+
+  <div id="board-container">
+    <div id="board-wrap">
+      <div id="exit-zone"></div>
+    </div>
+    <div id="exit-arrow">
+      <div class="arrow-label">出口</div>
+      <svg width="32" height="22" viewBox="0 0 32 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="16,22 0,0 32,0" fill="#22c55e"/>
+        <polygon points="16,22 4,4 28,4" fill="#166534"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-game" onclick="resetCurrent()">重新开始</button>
+    <button class="btn-game" onclick="undoMove()">撤一步</button>
+    <button class="btn-game" onclick="toggleSound()">🔊 音效</button>
+  </div>
+
+  <div id="layout-num-display" style="margin-top:10px;font-size:11px;color:#a08060;letter-spacing:2px;"></div>
+</div>
+
+<!-- ===== 胜利弹窗 ===== -->
+<div id="win-overlay" class="hidden">
+  <div class="win-box">
+    <div class="win-title">曹操逃脱！</div>
+    <div class="win-sub" id="win-time-text"></div>
+    <div class="win-steps" id="win-steps-text"></div>
+    <div class="win-btns">
+      <button class="btn-win" onclick="closeWin();resetCurrent();">再来一局</button>
+      <button class="btn-win" onclick="closeWin();goBack();">选关</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================================
+// 48个经典华容道布局
+// 格式：每个布局用10个数字的数组描述棋子位置
+// 布局数据格式：{col,row} 每个棋子的初始位置
+// 棋子固定顺序：曹操(2x2),关羽(2x1),张飞(1x2),赵云(1x2),黄忠(1x2),马超(1x2),兵1-4(1x1)
+// =============================================
+
+// 棋子模板定义（尺寸、外观固定）
+const PIECE_TEMPLATES = [
+  {id:'caocao',  name:'曹操', rank:'魏王',    w:2,h:2, color:'#7a1010',text:'#ffe8c8',icon:'⚔'},
+  {id:'guanyu',  name:'关羽', rank:'汉寿亭侯', w:2,h:1, color:'#1a3d7a',text:'#ddeeff',icon:'刀'},
+  {id:'zhangfei',name:'张飞', rank:'燕人',     w:1,h:2, color:'#1a4a1a',text:'#ddffdd',icon:'矛'},
+  {id:'zhaoyun', name:'赵云', rank:'常胜将军', w:1,h:2, color:'#1a4a1a',text:'#ddffdd',icon:'龙'},
+  {id:'huangzhong',name:'黄忠',rank:'神射手',  w:1,h:2, color:'#4a3010',text:'#ffeedd',icon:'弓'},
+  {id:'machao',  name:'马超', rank:'西凉锦马', w:1,h:2, color:'#4a3010',text:'#ffeedd',icon:'枪'},
+  {id:'bing1',   name:'兵',  rank:'',         w:1,h:1, color:'#444',   text:'#eee',   icon:'卒'},
+  {id:'bing2',   name:'兵',  rank:'',         w:1,h:1, color:'#444',   text:'#eee',   icon:'卒'},
+  {id:'bing3',   name:'兵',  rank:'',         w:1,h:1, color:'#444',   text:'#eee',   icon:'卒'},
+  {id:'bing4',   name:'兵',  rank:'',         w:1,h:1, color:'#444',   text:'#eee',   icon:'卒'},
+];
+
+// 48个布局 [曹操col,row, 关羽col,row, 张飞col,row, 赵云col,row, 黄忠col,row, 马超col,row, 兵1col,row, 兵2col,row, 兵3col,row, 兵4col,row]
+const LAYOUTS = [
+  {name:'横刀立马', pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[0,4],[1,4],[2,4],[3,4]]},
+  {name:'指挥若定', pos:[[1,0],[1,2],[0,0],[3,0],[0,3],[3,3],[0,2],[3,2],[1,4],[2,4]]},
+  {name:'将拥曹营', pos:[[1,0],[1,2],[0,0],[3,0],[0,3],[3,3],[0,2],[3,2],[1,4],[2,4]]},
+  {name:'齐头并进', pos:[[1,0],[1,3],[0,0],[3,0],[0,3],[3,3],[0,2],[3,2],[1,4],[2,4]]},
+  {name:'并分三路', pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[2,3],[3,4],[1,4],[2,4]]},
+  {name:'雨声淅沥', pos:[[1,0],[1,2],[0,0],[3,0],[0,3],[3,3],[1,4],[2,4],[0,2],[3,2]]},
+  {name:'左右布兵', pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[1,3],[2,3],[1,4],[2,4]]},
+  {name:'桃花园中', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[1,4],[2,4]]},
+  {name:'一路进军', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[1,4],[2,4]]},
+  {name:'一路顺风', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[0,4],[3,4]]},
+  {name:'围而不歼', pos:[[1,1],[1,3],[0,1],[3,1],[0,3],[3,3],[0,0],[1,0],[2,0],[3,0]]},
+  {name:'捷足先登', pos:[[1,0],[1,4],[0,0],[3,0],[0,2],[3,2],[1,3],[2,3],[0,4],[3,4]]},
+  {name:'兵分三路', pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[1,3],[2,3],[1,4],[2,4]]},
+  {name:'雄关漫道', pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[1,3],[2,3],[0,4],[3,4]]},
+  {name:'科学布阵', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[0,4],[3,4]]},
+  {name:'前后夹攻', pos:[[1,0],[1,2],[0,0],[3,0],[0,3],[3,3],[0,2],[3,2],[1,4],[2,4]]},
+  {name:'天地无限', pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[1,3],[2,3],[1,4],[2,4]]},
+  {name:'近在咫尺', pos:[[1,0],[1,2],[0,2],[3,2],[0,0],[3,0],[0,4],[1,4],[2,4],[3,4]]},
+  {name:'比翼双飞', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[0,4],[3,4]]},
+  {name:'夹峙险道', pos:[[1,1],[1,3],[0,1],[3,1],[0,3],[3,3],[0,0],[1,0],[2,0],[3,0]]},
+  {name:'屯兵东路', pos:[[1,0],[0,4],[0,0],[3,0],[0,2],[2,3],[1,2],[2,2],[3,3],[3,4]]},
+  {name:'左右逢源', pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[1,3],[2,3],[1,4],[2,4]]},
+  {name:'四路进兵', pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[1,3],[2,3],[0,4],[3,4]]},
+  {name:'峰回路转', pos:[[1,0],[0,2],[0,0],[3,0],[2,2],[3,2],[0,3],[1,3],[1,4],[2,4]]},
+  {name:'兵临城下', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[0,4],[3,4]]},
+  {name:'守望相助', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[0,4],[3,4]]},
+  {name:'曹操困境', pos:[[1,1],[1,3],[0,1],[3,1],[0,3],[3,3],[0,0],[1,0],[2,0],[3,0]]},
+  {name:'八卦阵',   pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[1,3],[2,3],[0,4],[3,4]]},
+  {name:'四面楚歌', pos:[[1,0],[1,2],[0,0],[3,0],[0,3],[3,3],[1,3],[2,3],[1,4],[2,4]]},
+  {name:'兵贵神速', pos:[[1,0],[0,2],[0,0],[3,0],[2,3],[3,2],[2,2],[0,3],[1,4],[3,4]]},
+  {name:'突出重围', pos:[[1,0],[1,4],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[0,4],[3,4]]},
+  {name:'进退两难', pos:[[1,0],[2,4],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[1,3],[2,3]]},
+  {name:'走投无路', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[0,4],[3,4]]},
+  {name:'众志成城', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[0,4],[3,4]]},
+  {name:'铁桶阵',   pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[0,4],[3,4]]},
+  {name:'马到成功', pos:[[1,0],[1,4],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[1,3],[2,3]]},
+  {name:'背水一战', pos:[[1,0],[0,3],[0,0],[3,0],[2,2],[3,2],[0,2],[1,2],[1,4],[2,4]]},
+  {name:'层层设防', pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[1,3],[2,3],[0,4],[3,4]]},
+  {name:'水泄不通', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[1,4],[2,4]]},
+  {name:'步步为营', pos:[[1,0],[1,2],[0,0],[3,0],[0,2],[3,2],[1,3],[2,3],[0,4],[3,4]]},
+  {name:'一夫当关', pos:[[1,0],[0,2],[0,0],[3,0],[2,2],[3,2],[0,3],[0,4],[1,4],[2,4]]},
+  {name:'无路可走', pos:[[1,0],[0,4],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[1,3],[2,3]]},
+  {name:'声东击西', pos:[[1,0],[0,4],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[2,4],[3,4]]},
+  {name:'东山再起', pos:[[1,0],[1,4],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[1,3],[2,3]]},
+  {name:'出奇制胜', pos:[[1,0],[2,4],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[1,3],[2,3]]},
+  {name:'暗渡陈仓', pos:[[1,0],[1,3],[0,0],[3,0],[0,3],[3,3],[0,2],[3,2],[1,4],[2,4]]},
+  {name:'三顾茅庐', pos:[[1,0],[0,4],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[2,4],[3,4]]},
+  {name:'万里长城', pos:[[1,0],[1,3],[0,0],[3,0],[0,2],[3,2],[1,2],[2,2],[1,4],[2,4]]},
+];
+
+// 棋盘常量
+const BOARD_W=4,BOARD_H=5;
+let CELL=75; // 会根据屏幕自适应
+
+// 游戏状态
+let currentLayoutIdx=0;
+let pieces=[];
+let history=[];
+let moveCount=0;
+let seconds=0;
+let timerInterval=null;
+let started=false;
+let soundEnabled=true;
+let bestScores={}; // {layoutIdx: steps}
+
+// 拖拽状态
+let dragging=null;
+let dragStartX=0,dragStartY=0;
+let dragOrigCol=0,dragOrigRow=0;
+
+// ===== 音效系统 (Web Audio API) =====
+let audioCtx=null;
+function getAudioCtx(){
+  if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playMoveSound(){
+  if(!soundEnabled)return;
+  try{
+    const ctx=getAudioCtx();
+    const o=ctx.createOscillator();
+    const g=ctx.createGain();
+    o.connect(g);g.connect(ctx.destination);
+    o.frequency.setValueAtTime(440,ctx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(330,ctx.currentTime+0.06);
+    g.gain.setValueAtTime(0.15,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.08);
+    o.start();o.stop(ctx.currentTime+0.08);
+  }catch(e){}
+}
+
+function playWinSound(){
+  if(!soundEnabled)return;
+  try{
+    const ctx=getAudioCtx();
+    const notes=[523,659,784,1047,784,1047,1319];
+    const times=[0,0.12,0.24,0.36,0.5,0.6,0.72];
+    notes.forEach((freq,i)=>{
+      const o=ctx.createOscillator();
+      const g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);
+      o.type='sine';
+      o.frequency.value=freq;
+      const t=ctx.currentTime+times[i];
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(0.2,t+0.05);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.18);
+      o.start(t);o.stop(t+0.2);
+    });
+  }catch(e){}
+}
+
+function toggleSound(){
+  soundEnabled=!soundEnabled;
+  document.querySelector('.btn-game:last-child').textContent=(soundEnabled?'🔊':'🔇')+' 音效';
+}
+
+// ===== 自适应尺寸 =====
+function calcCellSize(){
+  const vw=Math.min(window.innerWidth,600);
+  const vh=window.innerHeight;
+  const maxByW=Math.floor((vw-40)/4);
+  const maxByH=Math.floor((vh-220)/5);
+  CELL=Math.min(80,Math.max(56,Math.min(maxByW,maxByH)));
+}
+
+// ===== 布局选关页 =====
+const GROUPS=[
+  {name:'初级关卡 (1-12)',  range:[0,12]},
+  {name:'中级关卡 (13-24)', range:[12,24]},
+  {name:'高级关卡 (25-36)', range:[24,36]},
+  {name:'专家关卡 (37-48)', range:[36,48]},
+];
+
+function buildSelectPage(){
+  const container=document.getElementById('layout-list');
+  container.innerHTML='';
+  GROUPS.forEach(function(group){
+    var gt=document.createElement('div');
+    gt.className='group-title';
+    gt.textContent=group.name;
+    container.appendChild(gt);
+
+    var grid=document.createElement('div');
+    grid.className='layout-grid';
+
+    for(var i=group.range[0];i<group.range[1];i++){
+      (function(idx){
+        var layout=LAYOUTS[idx];
+        var card=document.createElement('div');
+        card.className='layout-card';
+
+        var numEl=document.createElement('div');
+        numEl.className='card-num';
+        numEl.textContent='第 '+(idx+1)+' 关';
+        card.appendChild(numEl);
+
+        var nameEl=document.createElement('div');
+        nameEl.className='card-name';
+        nameEl.textContent=layout.name;
+        card.appendChild(nameEl);
+
+        var miniWrap=document.createElement('div');
+        miniWrap.className='card-mini';
+        miniWrap.appendChild(buildMiniBoard(layout));
+        card.appendChild(miniWrap);
+
+        var bestEl=document.createElement('div');
+        bestEl.className='best-score';
+        bestEl.id='best-'+idx;
+        bestEl.textContent=bestScores[idx]?'最佳: '+bestScores[idx]+'步':'';
+        card.appendChild(bestEl);
+
+        card.addEventListener('click',function(){ startGame(idx); });
+        grid.appendChild(card);
+      })(i);
+    }
+    container.appendChild(grid);
+  });
+}
+
+function buildMiniBoard(layout){
+  var NS='http://www.w3.org/2000/svg';
+  var W=60,H=75,CW=W/4,CH=H/5;
+  var svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('width',W);
+  svg.setAttribute('height',H);
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  svg.style.cssText='display:block;border:1px solid #5a3e20;border-radius:2px;background:#f0ddb0;';
+
+  var colors=['#7a1010','#1a3d7a','#1a4a1a','#1a4a1a','#4a3010','#4a3010','#555','#555','#555','#555'];
+  layout.pos.forEach(function(pos,i){
+    var col=pos[0],row=pos[1];
+    var t=PIECE_TEMPLATES[i];
+    var x=col*CW, y=row*CH, w=t.w*CW, h=t.h*CH;
+    var rect=document.createElementNS(NS,'rect');
+    rect.setAttribute('x',x+0.5);
+    rect.setAttribute('y',y+0.5);
+    rect.setAttribute('width',w-1);
+    rect.setAttribute('height',h-1);
+    rect.setAttribute('rx',1);
+    rect.setAttribute('fill',colors[i]);
+    rect.setAttribute('opacity','0.85');
+    svg.appendChild(rect);
+  });
+
+  // 出口绿色箭头
+  var ax=W/2;
+  var poly=document.createElementNS(NS,'polygon');
+  poly.setAttribute('points',(ax)+','+(H-1)+' '+(ax-5)+','+(H-7)+' '+(ax+5)+','+(H-7));
+  poly.setAttribute('fill','#22c55e');
+  poly.setAttribute('opacity','0.9');
+  svg.appendChild(poly);
+
+  return svg;
+}
+
+// ===== 游戏逻辑 =====
+function startGame(layoutIdx){
+  currentLayoutIdx=layoutIdx;
+  document.getElementById('page-select').classList.add('hidden');
+  document.getElementById('page-game').classList.remove('hidden');
+  document.getElementById('game-layout-name').textContent=LAYOUTS[layoutIdx].name;
+  document.getElementById('layout-num-display').textContent=`第 ${layoutIdx+1} 关`;
+  resetGame(layoutIdx);
+}
+
+function goBack(){
+  clearInterval(timerInterval);
+  document.getElementById('page-game').classList.add('hidden');
+  document.getElementById('page-select').classList.remove('hidden');
+  buildSelectPage();
+}
+
+function resetGame(layoutIdx){
+  if(layoutIdx===undefined) layoutIdx=currentLayoutIdx;
+  currentLayoutIdx=layoutIdx;
+
+  calcCellSize();
+
+  const layout=LAYOUTS[layoutIdx];
+  pieces=layout.pos.map(([col,row],i)=>({
+    ...PIECE_TEMPLATES[i],
+    col, row,
+    el:null
+  }));
+  history=[];
+  moveCount=0;
+  seconds=0;
+  started=false;
+  clearInterval(timerInterval);
+
+  document.getElementById('moves-display').textContent='0';
+  document.getElementById('timer-display').textContent='0:00';
+  updateBestDisplay();
+
+  // 设置棋盘尺寸
+  const bw=document.getElementById('board-wrap');
+  const boardW=CELL*BOARD_W;
+  const boardH=CELL*BOARD_H;
+  bw.style.width=boardW+'px';
+  bw.style.height=boardH+'px';
+  bw.style.setProperty('--cell-size',CELL+'px');
+
+  // 出口箭头位置
+  const arrow=document.getElementById('exit-arrow');
+  arrow.style.left=(boardW/2)+'px';
+  arrow.style.bottom='-42px';
+
+  // 出口区域（曹操宽2格，居中即col=1）
+  const ez=document.getElementById('exit-zone');
+  ez.style.left=(CELL)+'px';
+  ez.style.width=(CELL*2)+'px';
+  ez.style.height='5px';
+  ez.style.background='linear-gradient(90deg,transparent,rgba(34,197,94,0.5),transparent)';
+
+  render();
+}
+
+function resetCurrent(){
+  clearInterval(timerInterval);
+  resetGame(currentLayoutIdx);
+}
+
+function startTimer(){
+  if(started)return;
+  started=true;
+  timerInterval=setInterval(()=>{
+    seconds++;
+    const m=Math.floor(seconds/60);
+    const s=seconds%60;
+    document.getElementById('timer-display').textContent=m+':'+(s<10?'0':'')+s;
+  },1000);
+}
+
+function updateBestDisplay(){
+  const b=bestScores[currentLayoutIdx];
+  document.getElementById('best-display').textContent=b?b+'步':'-';
+}
+
+function getGrid(excludeId){
+  const grid=Array.from({length:BOARD_H},()=>Array(BOARD_W).fill(null));
+  for(const p of pieces){
+    if(p.id===excludeId)continue;
+    for(let r=p.row;r<p.row+p.h;r++){
+      for(let c=p.col;c<p.col+p.w;c++){
+        if(r>=0&&r<BOARD_H&&c>=0&&c<BOARD_W) grid[r][c]=p.id;
+      }
+    }
+  }
+  return grid;
+}
+
+function canPlace(piece,col,row){
+  if(col<0||row<0||col+piece.w>BOARD_W||row+piece.h>BOARD_H)return false;
+  const grid=getGrid(piece.id);
+  for(let r=row;r<row+piece.h;r++){
+    for(let c=col;c<col+piece.w;c++){
+      if(grid[r][c]!==null)return false;
+    }
+  }
+  return true;
+}
+
+function movePiece(piece,newCol,newRow){
+  if(newCol===piece.col&&newRow===piece.row)return false;
+  if(!canPlace(piece,newCol,newRow))return false;
+  history.push({id:piece.id,col:piece.col,row:piece.row});
+  piece.col=newCol;
+  piece.row=newRow;
+  moveCount++;
+  document.getElementById('moves-display').textContent=moveCount;
+  // 步数弹跳动画
+  const el=document.getElementById('moves-display');
+  el.classList.remove('step-pop');
+  void el.offsetWidth;
+  el.classList.add('step-pop');
+  playMoveSound();
+  render();
+  checkWin();
+  return true;
+}
+
+function undoMove(){
+  if(history.length===0)return;
+  const last=history.pop();
+  const p=pieces.find(p=>p.id===last.id);
+  if(p){p.col=last.col;p.row=last.row;}
+  moveCount=Math.max(0,moveCount-1);
+  document.getElementById('moves-display').textContent=moveCount;
+  render();
+}
+
+function checkWin(){
+  const cc=pieces.find(p=>p.id==='caocao');
+  if(cc&&cc.col===1&&cc.row===3){
+    clearInterval(timerInterval);
+    if(!bestScores[currentLayoutIdx]||moveCount<bestScores[currentLayoutIdx]){
+      bestScores[currentLayoutIdx]=moveCount;
+    }
+    const m=Math.floor(seconds/60);
+    const s=seconds%60;
+    document.getElementById('win-time-text').textContent=`用时 ${m}:${s<10?'0':''}${s}`;
+    document.getElementById('win-steps-text').textContent=`共 ${moveCount} 步完成！`;
+    playWinSound();
+    setTimeout(()=>{
+      document.getElementById('win-overlay').classList.remove('hidden');
+    },300);
+    updateBestDisplay();
+  }
+}
+
+function closeWin(){
+  document.getElementById('win-overlay').classList.add('hidden');
+}
+
+// ===== 渲染 =====
+function render(){
+  const board=document.getElementById('board-wrap');
+  board.querySelectorAll('.piece,.gap-cell').forEach(el=>el.remove());
+
+  // 渲染空格
+  const grid=getGrid(null);
+  for(let r=0;r<BOARD_H;r++){
+    for(let c=0;c<BOARD_W;c++){
+      if(grid[r][c]===null){
+        const g=document.createElement('div');
+        g.className='gap-cell';
+        g.style.left=(c*CELL+2)+'px';
+        g.style.top=(r*CELL+2)+'px';
+        g.style.width=(CELL-4)+'px';
+        g.style.height=(CELL-4)+'px';
+        board.appendChild(g);
+      }
+    }
+  }
+
+  // 渲染棋子
+  for(const p of pieces){
+    const el=document.createElement('div');
+    el.className='piece';
+    el.dataset.id=p.id;
+
+    const pw=p.w*CELL-6, ph=p.h*CELL-6;
+    el.style.cssText=`
+      left:${p.col*CELL+3}px;
+      top:${p.row*CELL+3}px;
+      width:${pw}px;
+      height:${ph}px;
+      background:${p.color};
+      color:${p.text};
+      box-shadow:${p.id==='caocao'?'0 3px 14px rgba(122,16,16,0.6),inset 0 1px 0 rgba(255,255,255,0.12)':'0 2px 6px rgba(0,0,0,0.35),inset 0 1px 0 rgba(255,255,255,0.08)'};
+    `;
+
+    // 棋子内容根据尺寸调整
+    const iconSize=p.id==='caocao'?26:p.w===2&&p.h===1?14:16;
+    const nameSize=p.id==='caocao'?16:p.w===2&&p.h===1?13:12;
+    const showRank=p.rank&&(p.h>=2||p.w>=2);
+
+    if(p.w===2&&p.h===1){
+      el.innerHTML=`<div style="display:flex;align-items:center;gap:5px;"><span class="piece-icon" style="font-size:${iconSize}px;font-style:normal;">${p.icon}</span><span class="piece-name" style="font-size:${nameSize}px;">${p.name}</span></div>${showRank?`<div class="piece-rank" style="font-size:9px;">${p.rank}</div>`:''}`;
+    } else if(p.w===1&&p.h===1){
+      el.innerHTML=`<span class="piece-icon" style="font-size:${iconSize}px;font-style:normal;">${p.icon}</span><span class="piece-name" style="font-size:10px;">${p.name}</span>`;
+    } else {
+      el.innerHTML=`<span class="piece-icon" style="font-size:${iconSize}px;font-style:normal;">${p.icon}</span><span class="piece-name" style="font-size:${nameSize}px;">${p.name}</span>${showRank?`<div class="piece-rank" style="font-size:9px;">${p.rank}</div>`:''}`;
+    }
+
+    bindDrag(el,p.id);
+    board.appendChild(el);
+    p.el=el;
+  }
+}
+
+// ===== 拖拽系统 =====
+function bindDrag(el,id){
+  el.addEventListener('mousedown',e=>{e.preventDefault();startDrag(e.clientX,e.clientY,id);});
+  el.addEventListener('touchstart',e=>{
+    startDrag(e.touches[0].clientX,e.touches[0].clientY,id);
+  },{passive:true});
+}
+
+function startDrag(cx,cy,id){
+  const p=pieces.find(p=>p.id===id);
+  if(!p)return;
+  startTimer();
+  dragging=p;
+  dragStartX=cx;dragStartY=cy;
+  dragOrigCol=p.col;dragOrigRow=p.row;
+}
+
+function onMove(cx,cy){
+  if(!dragging)return;
+  const dx=cx-dragStartX;
+  const dy=cy-dragStartY;
+  const threshold=CELL*0.35;
+
+  if(Math.abs(dx)>Math.abs(dy)){
+    // 水平移动
+    if(Math.abs(dx)>=threshold){
+      const dir=dx>0?1:-1;
+      const newCol=dragging.col+dir;
+      if(movePiece(dragging,newCol,dragging.row)){
+        dragStartX=cx;dragOrigCol=dragging.col;
+      }
+    }
+  } else {
+    // 垂直移动
+    if(Math.abs(dy)>=threshold){
+      const dir=dy>0?1:-1;
+      const newRow=dragging.row+dir;
+      if(movePiece(dragging,dragging.col,newRow)){
+        dragStartY=cy;dragOrigRow=dragging.row;
+      }
+    }
+  }
+}
+
+function endDrag(){dragging=null;}
+
+document.addEventListener('mousemove',e=>onMove(e.clientX,e.clientY));
+document.addEventListener('mouseup',endDrag);
+document.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(e.touches[0])onMove(e.touches[0].clientX,e.touches[0].clientY);
+},{passive:false});
+document.addEventListener('touchend',endDrag);
+
+// ===== 初始化 =====
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',function(){ buildSelectPage(); });
+} else {
+  buildSelectPage();
+}
+</script>
+</body>
+</html>
